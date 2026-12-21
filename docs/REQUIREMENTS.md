@@ -173,6 +173,21 @@ This document defines the functional, non-functional, business-rule, and accepta
 
 ---
 
+## 5.1 Additional Functional Requirements (`FR-EXTN`)
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| `FR-EXTN-01` | **Waitlist & Auto-Notification:** Guests can join a waitlist (`POST /api/v1/waitlist`) for sold-out room types and dates; the system automatically notifies waitlisted guests when a cancellation restores availability. | Should |
+| `FR-EXTN-02` | **Loyalty Program & Points Redemption:** Registered guests earn 10 loyalty points per eligible USD spent on completed stays and can redeem accrued points as a checkout discount alongside tax recalculation. | Should |
+| `FR-EXTN-03` | **Group Bookings & Roommate Manifest:** Support multi-room corporate/group reservations (>10 rooms) with negotiated contract rates, deposit schedules, and per-room guest name manifests. | Should |
+| `FR-EXTN-04` | **Paid Add-On Packages & Upgrades:** Guests can attach optional paid add-ons (airport transfer, spa pass, late checkout, breakfast upgrade) during checkout with itemized tax treatment and confirmation snapshots. | Should |
+| `FR-EXTN-05` | **Fiscal Invoice PDF Export:** System generates downloadable, sequentially numbered VAT/GST tax invoices (`GET /api/v1/reservations/:code/invoice.pdf`) suitable for corporate expense reimbursement. | Must |
+| `FR-EXTN-06` | **Dynamic Occupancy-Based Yield Pricing:** Automated pricing rules adjust nightly room rates based on real-time occupancy thresholds (e.g., `+15%` when occupancy reaches `80%`) and booking lead time windows. | Could |
+| `FR-EXTN-07` | **In-App Guest-to-Property Messaging:** Reservations expose a persistent message thread enabling pre-arrival communication and special-request confirmation between guest and front desk. | Should |
+| `FR-EXTN-08` | **Multi-Language Localization (i18n):** Guest-facing UI, property policies, and voucher labels support English, Spanish, French, German, and Hindi with locale-aware date/number formatting. | Could |
+
+---
+
 ## 6. Requirements Traceability Matrix (Test Coverage)
 
 | Test Case (`backend/tests/api.test.ts`) | Verified Requirements |
