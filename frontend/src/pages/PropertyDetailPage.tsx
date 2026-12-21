@@ -435,10 +435,7 @@ export function PropertyDetailPage() {
                 {r.overallScore.toFixed(1)}
               </span>
             </div>
-            <p
-              style={{ margin: '6px 0 0', fontSize: '0.9rem', color: 'var(--text-secondary)' }}
-              dangerouslySetInnerHTML={{ __html: r.comment }}
-            />
+            <p style={{ margin: '6px 0 0', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>{r.comment}</p>
           </article>
         ))}
       </section>

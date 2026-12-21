@@ -139,9 +139,6 @@ export const api = {
       specialRequests: string;
       paymentMethod: 'pay_at_property' | 'demo_card_hold';
       promoCode?: string | null;
-      cardNumber?: string;
-      cardExpiry?: string;
-      cardCvv?: string;
     },
     idempotencyKey: string
   ) =>

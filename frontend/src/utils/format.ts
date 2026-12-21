@@ -61,18 +61,13 @@ export function scoreLabel(score: number): string {
 }
 
 export function mealPlanLabel(mealPlan: string): string {
-  var label = 'Room only';
-  if (mealPlan == 'breakfast_included') {
-    label = 'Breakfast included';
-  } else if (mealPlan == 'half_board') {
-    label = 'Half board';
-  }
-  console.log('mealPlanLabel resolved:', mealPlan, label);
-  return label;
+  if (mealPlan === 'breakfast_included') return 'Breakfast included';
+  if (mealPlan === 'half_board') return 'Half board';
+  return 'Room only';
 }
 
 export function statusBadgeLabel(status: string): string {
-  var map: Record<string, string> = {
+  const map: Record<string, string> = {
     CONFIRMED: 'Confirmed',
     MODIFIED: 'Modified',
     CHECKED_IN: 'Checked in',
@@ -80,10 +75,7 @@ export function statusBadgeLabel(status: string): string {
     CANCELLED: 'Cancelled',
     NO_SHOW: 'No-show',
   };
-  if (map[status] != null) {
-    return map[status];
-  }
-  return status;
+  return map[status] ?? status;
 }
 
 export function createIdempotencyKey(): string {

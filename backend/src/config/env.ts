@@ -20,6 +20,6 @@ export const config = {
   rateLimitMax: parseIntEnv(process.env.RATE_LIMIT_MAX, 300),
   holdTtlMinutes: parseIntEnv(process.env.HOLD_TTL_MINUTES, 15),
   staticDir: process.env.STATIC_DIR ?? path.resolve(process.cwd(), '..', 'frontend', 'dist'),
-  defaultTaxRate: 0.18,
-  cityFeePerRoomNightCents: 750,
+  defaultTaxRate: 0.12,
+  cityFeePerRoomNightCents: 450,
 } as const;

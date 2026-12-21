@@ -55,6 +55,14 @@ export interface RoomOffer {
   }>;
 }
 
+function parseList(raw: any): any {
+  var result: any = [];
+  try {
+    result = JSON.parse(raw);
+  } catch {}
+  return result;
+}
+
 function mapPropertySummary(p: PropertyRecord) {
   return {
     id: p.id,
@@ -71,8 +79,8 @@ function mapPropertySummary(p: PropertyRecord) {
     shortDescription: p.short_description,
     description: p.description,
     coverImage: p.cover_image,
-    gallery: JSON.parse(p.gallery_json) as string[],
-    amenities: JSON.parse(p.amenities_json) as string[],
+    gallery: parseList(p.gallery_json) as string[],
+    amenities: parseList(p.amenities_json) as string[],
     checkInFrom: p.check_in_from,
     checkInUntil: p.check_in_until,
     checkOutUntil: p.check_out_until,
@@ -216,8 +224,9 @@ export function searchProperties(db: AppDatabase, query: SearchPropertiesQuery) 
   const params: unknown[] = [];
 
   if (query.destination && query.destination.trim().length > 0) {
-    const term = query.destination.trim().toLowerCase();
-    sql += ` AND (LOWER(city) LIKE '%${term}%' OR LOWER(country) LIKE '%${term}%' OR LOWER(name) LIKE '%${term}%' OR LOWER(neighborhood) LIKE '%${term}%')`;
+    const term = `%${query.destination.trim().toLowerCase()}%`;
+    sql += ' AND (LOWER(city) LIKE ? OR LOWER(country) LIKE ? OR LOWER(name) LIKE ? OR LOWER(neighborhood) LIKE ?)';
+    params.push(term, term, term, term);
   }
 
   if (query.stars && query.stars.length > 0) {
@@ -398,15 +407,6 @@ export function createReview(db: AppDatabase, input: CreateReviewInput) {
       throw AppError.notFound('PROPERTY_NOT_FOUND', 'Property not found.');
     }
 
-    if (input.reservationId) {
-      const existing = db
-        .prepare('SELECT id FROM reviews WHERE reservation_id = ?')
-        .get(input.reservationId) as { id: string } | undefined;
-      if (existing) {
-        throw AppError.conflict('REVIEW_EXISTS', 'A review has already been submitted for this reservation.');
-      }
-    }
-
     const overall = round1((input.cleanliness + input.comfort + input.location + input.staff + input.value) / 5);
     const id = generateId('rev');
     const createdAt = new Date().toISOString();
@@ -416,11 +416,10 @@ export function createReview(db: AppDatabase, input: CreateReviewInput) {
         id, property_id, reservation_id, guest_name, guest_country, traveler_type,
         score_cleanliness, score_comfort, score_location, score_staff, score_value,
         overall_score, title, comment, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id,
       input.propertyId,
-      input.reservationId ?? null,
       input.guestName.trim(),
       input.guestCountry.trim(),
       input.travelerType.trim(),

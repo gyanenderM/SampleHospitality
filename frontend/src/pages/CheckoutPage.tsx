@@ -51,9 +51,6 @@ export function CheckoutPage() {
   const [estimatedArrivalTime, setEstimatedArrivalTime] = useState('15:00 - 16:00');
   const [specialRequests, setSpecialRequests] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'pay_at_property' | 'demo_card_hold'>('pay_at_property');
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardExpiry, setCardExpiry] = useState('');
-  const [cardCvv, setCardCvv] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState<Reservation | null>(null);
@@ -156,9 +153,6 @@ export function CheckoutPage() {
           specialRequests,
           paymentMethod,
           promoCode: appliedPromo,
-          cardNumber: cardNumber || undefined,
-          cardExpiry: cardExpiry || undefined,
-          cardCvv: cardCvv || undefined,
         },
         idempotencyKey
       );
@@ -479,47 +473,6 @@ export function CheckoutPage() {
               </div>
             </div>
           </label>
-
-          {paymentMethod === 'demo_card_hold' && (
-            <div className="form-grid" style={{ marginTop: 12, marginBottom: 8 }}>
-              <div className="form-field full">
-                <label className="form-label" htmlFor="card-number">
-                  Card number
-                </label>
-                <input
-                  id="card-number"
-                  className="form-input tabular"
-                  placeholder="4111 1111 1111 1111"
-                  value={cardNumber}
-                  onChange={(e) => setCardNumber(e.target.value)}
-                />
-              </div>
-              <div className="form-field">
-                <label className="form-label" htmlFor="card-expiry">
-                  Expiry (MM/YY)
-                </label>
-                <input
-                  id="card-expiry"
-                  className="form-input tabular"
-                  placeholder="12/28"
-                  value={cardExpiry}
-                  onChange={(e) => setCardExpiry(e.target.value)}
-                />
-              </div>
-              <div className="form-field">
-                <label className="form-label" htmlFor="card-cvv">
-                  CVV
-                </label>
-                <input
-                  id="card-cvv"
-                  className="form-input tabular"
-                  placeholder="123"
-                  value={cardCvv}
-                  onChange={(e) => setCardCvv(e.target.value)}
-                />
-              </div>
-            </div>
-          )}
 
           <button
             id="confirm-booking-btn"

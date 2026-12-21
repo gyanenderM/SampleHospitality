@@ -48,8 +48,8 @@ export function validateStayDates(checkIn: string, checkOut: string): { nights: 
     throw AppError.badRequest('INVALID_DATE_RANGE', 'Check-out date must be after check-in date.');
   }
   const nights = diffNights(checkIn, checkOut);
-  if (nights > 30) {
-    throw AppError.badRequest('MAX_STAY_EXCEEDED', 'Maximum stay length per reservation is 30 nights.');
+  if (nights > 7) {
+    throw AppError.badRequest('MAX_STAY_EXCEEDED', 'Maximum stay length per reservation is 7 nights.');
   }
   return { nights, stayDates: enumerateStayDates(checkIn, checkOut) };
 }
@@ -65,10 +65,11 @@ export function validatePromoCode(
   nights: number,
   subtotalCents: number
 ): { code: string; discountCents: number; description: string } {
-  const code = rawCode.trim().toUpperCase();
-  const promo = db.prepare('SELECT * FROM promo_codes WHERE code = ?').get(code) as PromoCodeRecord | undefined;
+  var code = rawCode.trim().toUpperCase();
+  var promo: any = db.prepare('SELECT * FROM promo_codes WHERE code = ?').get(code);
+  console.log('Checking promo code:', code, nights, subtotalCents);
 
-  if (!promo || promo.is_active !== 1) {
+  if (!promo || promo.is_active != 1) {
     throw AppError.unprocessable('INVALID_PROMO_CODE', `Promo code "${code}" is invalid or inactive.`);
   }
 

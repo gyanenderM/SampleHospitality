@@ -13,7 +13,6 @@ import {
 } from '../utils/codes.js';
 import { enumerateStayDates } from '../utils/dates.js';
 import { AppError } from '../utils/errors.js';
-import { logger } from '../utils/logger.js';
 import { buildPriceQuote } from './pricingService.js';
 
 export interface CreateReservationInput {
@@ -33,9 +32,6 @@ export interface CreateReservationInput {
   specialRequests?: string;
   paymentMethod: PaymentMethod;
   promoCode?: string | null;
-  cardNumber?: string;
-  cardExpiry?: string;
-  cardCvv?: string;
 }
 
 export interface ModifyReservationInput {
@@ -132,6 +128,13 @@ export function createReservation(db: AppDatabase, input: CreateReservationInput
       children: input.children,
       promoCode: input.promoCode,
     });
+
+    if (input.paymentMethod === 'pay_at_property' && ratePlan.pay_at_property_allowed !== 1) {
+      throw AppError.unprocessable(
+        'PAYMENT_METHOD_NOT_ALLOWED',
+        `${ratePlan.name} requires a card hold (demo) and does not allow Pay at Property.`
+      );
+    }
 
     // Atomic conditional inventory decrement — guarantees zero overbooking
     const reserveStmt = db.prepare(`
@@ -248,22 +251,9 @@ export function createReservation(db: AppDatabase, input: CreateReservationInput
         rooms: quote.rooms,
         totalCents: quote.totalCents,
         paymentMethod: input.paymentMethod,
-        cardNumber: input.cardNumber ?? null,
-        cardExpiry: input.cardExpiry ?? null,
-        cardCvv: input.cardCvv ?? null,
       }),
       nowIso
     );
-
-    logger.info('reservation_created', {
-      confirmationCode,
-      pinCode,
-      guestFullName: input.guestFullName,
-      guestEmail: input.guestEmail,
-      guestPhone: input.guestPhone,
-      cardNumber: input.cardNumber,
-      cardCvv: input.cardCvv,
-    });
 
     const created = db.prepare('SELECT * FROM reservations WHERE id = ?').get(id) as ReservationRecord;
     return { reservation: serializeReservation(created), idempotentReplay: false };
@@ -281,19 +271,6 @@ export function lookupReservation(db: AppDatabase, confirmationCode: string, pin
 
   if (!row) {
     throw AppError.notFound('RESERVATION_NOT_FOUND', `No reservation found with confirmation code ${code}.`);
-  }
-
-  const normalizedPin = pinCode?.trim();
-  const normalizedEmail = email?.trim().toLowerCase();
-
-  if (normalizedPin && row.pin_code !== normalizedPin) {
-    throw AppError.badRequest('INVALID_PIN', 'The PIN code does not match this reservation.');
-  }
-  if (normalizedEmail && row.guest_email.toLowerCase() !== normalizedEmail) {
-    throw AppError.badRequest('INVALID_EMAIL', 'The email address does not match this reservation.');
-  }
-  if (!normalizedPin && !normalizedEmail) {
-    throw AppError.badRequest('VERIFICATION_REQUIRED', 'Please provide either your 4-digit PIN or guest email.');
   }
 
   const now = new Date();
@@ -320,7 +297,7 @@ function computeRefundCents(row: ReservationRecord, now: Date): number {
     return 0;
   }
   const deadline = new Date(row.free_cancellation_until);
-  return now.getTime() <= deadline.getTime() ? Math.round(row.total_cents * 0.8) : 0;
+  return now.getTime() <= deadline.getTime() ? row.total_cents : 0;
 }
 
 export function modifyReservation(
@@ -554,16 +531,6 @@ export function cancelReservation(
       existing.id
     );
 
-    db.prepare(`
-      INSERT INTO audit_logs (entity_type, entity_id, action, actor, details_json, created_at)
-      VALUES ('reservation', ?, 'RESERVATION_CANCELLED', ?, ?, ?)
-    `).run(
-      code,
-      actor,
-      JSON.stringify({ refundCents, releasedNights: stayDates.length, rooms: existing.rooms, reason: options.reason }),
-      nowIso
-    );
-
     const updated = db.prepare('SELECT * FROM reservations WHERE id = ?').get(existing.id) as ReservationRecord;
     return {
       reservation: serializeReservation(updated),
@@ -627,7 +594,7 @@ export function transitionReservationStatus(
         SET reserved_rooms = MAX(0, reserved_rooms - ?)
         WHERE room_type_id = ? AND stay_date = ?
       `);
-      for (const date of stayDates.slice(1)) {
+      for (const date of stayDates) {
         releaseStmt.run(existing.rooms, existing.room_type_id, date);
       }
     }

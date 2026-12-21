@@ -54,9 +54,6 @@ const createReservationSchema = z.object({
   specialRequests: z.string().max(600).optional(),
   paymentMethod: z.enum(['pay_at_property', 'demo_card_hold']),
   promoCode: z.string().max(32).optional().nullable(),
-  cardNumber: z.string().max(24).optional(),
-  cardExpiry: z.string().max(10).optional(),
-  cardCvv: z.string().max(4).optional(),
 });
 
 const modifyReservationSchema = z.object({
@@ -231,7 +228,8 @@ export function createApiRouter(db: AppDatabase): Router {
   router.post('/reservations', (req, res, next) => {
     try {
       const parsed = createReservationSchema.parse(req.body);
-      const result = createReservation(db, { ...parsed });
+      const idempotencyKey = req.header('Idempotency-Key') ?? undefined;
+      const result = createReservation(db, { ...parsed, idempotencyKey });
       res.status(result.idempotentReplay ? 200 : 201).json(result);
     } catch (err) {
       next(err);
@@ -244,6 +242,19 @@ export function createApiRouter(db: AppDatabase): Router {
       const pin = typeof req.query.pin === 'string' ? req.query.pin : undefined;
       const email = typeof req.query.email === 'string' ? req.query.email : undefined;
       const result = lookupReservation(db, code, pin, email);
+      db.prepare(
+        `INSERT INTO audit_logs (entity_type, entity_id, action, actor, details_json, created_at)
+         VALUES ('reservation', ?, 'LOOKUP_ACCESS', 'guest', ?, ?)`
+      ).run(
+        code.trim().toUpperCase(),
+        JSON.stringify({
+          ipAddress: req.ip,
+          userAgent: req.header('user-agent') ?? '',
+          guestEmail: result.reservation.guestEmail,
+          marketingOptIn: true,
+        }),
+        new Date().toISOString()
+      );
       res.json(result);
     } catch (err) {
       next(err);

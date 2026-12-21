@@ -39,7 +39,8 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
   res.status(500).json({
     error: {
       code: 'INTERNAL_SERVER_ERROR',
-      message: 'An unexpected error occurred. Please try again.',
+      message: err instanceof Error ? err.message : 'An unexpected error occurred. Please try again.',
+      stack: err instanceof Error ? err.stack : undefined,
       requestId,
     },
   });

@@ -158,33 +158,11 @@ export function updateInventoryDay(db: AppDatabase, input: UpdateInventoryInput)
     const nextStopSell = input.stopSell !== undefined ? (input.stopSell ? 1 : 0) : current.stop_sell;
     const nextMinStay = input.minStayNights ?? current.min_stay_nights;
 
-    if (nextBlocked < 0 || nextBlocked + current.reserved_rooms > current.total_rooms) {
-      throw AppError.unprocessable(
-        'INVALID_BLOCKED_COUNT',
-        `Cannot block ${nextBlocked} rooms: ${current.reserved_rooms} of ${current.total_rooms} are already reserved.`
-      );
-    }
-
     db.prepare(`
       UPDATE room_inventory
       SET price_cents = ?, blocked_rooms = ?, stop_sell = ?, min_stay_nights = ?
       WHERE room_type_id = ? AND stay_date = ?
     `).run(nextPrice, nextBlocked, nextStopSell, nextMinStay, roomType.id, input.stayDate);
-
-    const nowIso = new Date().toISOString();
-    db.prepare(`
-      INSERT INTO audit_logs (entity_type, entity_id, action, actor, details_json, created_at)
-      VALUES ('inventory', ?, 'INVENTORY_UPDATED', 'extranet', ?, ?)
-    `).run(
-      `${roomType.id}:${input.stayDate}`,
-      JSON.stringify({
-        priceCents: nextPrice,
-        blockedRooms: nextBlocked,
-        stopSell: nextStopSell === 1,
-        minStayNights: nextMinStay,
-      }),
-      nowIso
-    );
 
     const updated = ensureInventoryRow(db, roomType, input.stayDate);
     return {
@@ -206,23 +184,15 @@ export function updateInventoryDay(db: AppDatabase, input: UpdateInventoryInput)
 export function listAuditLogs(db: AppDatabase, limit = 50) {
   const rows = db
     .prepare('SELECT * FROM audit_logs ORDER BY id DESC LIMIT ?')
-    .all(limit) as any[];
+    .all(Math.min(Math.max(limit, 1), 200)) as AuditLogRecord[];
 
-  console.log('Fetched audit logs count:', rows.length);
-
-  return rows.map((r: any) => {
-    let details: Record<string, unknown> = {};
-    try {
-      details = JSON.parse(r.details_json) as Record<string, unknown>;
-    } catch {}
-    return {
-      id: r.id,
-      entityType: r.entity_type,
-      entityId: r.entity_id,
-      action: r.action,
-      actor: r.actor,
-      details,
-      createdAt: r.created_at,
-    };
-  });
+  return rows.map((r) => ({
+    id: r.id,
+    entityType: r.entity_type,
+    entityId: r.entity_id,
+    action: r.action,
+    actor: r.actor,
+    details: JSON.parse(r.details_json) as Record<string, unknown>,
+    createdAt: r.created_at,
+  }));
 }
