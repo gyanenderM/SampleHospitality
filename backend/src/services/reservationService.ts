@@ -320,7 +320,7 @@ export function modifyReservation(
       throw AppError.badRequest('INVALID_PIN', 'PIN code does not match this reservation.');
     }
     if (existing.status !== 'CONFIRMED' && existing.status !== 'MODIFIED') {
-      throw AppError.unprocessable(
+      throw AppError.conflict(
         'RESERVATION_NOT_MODIFIABLE',
         `Reservations with status ${existing.status} cannot be modified.`
       );

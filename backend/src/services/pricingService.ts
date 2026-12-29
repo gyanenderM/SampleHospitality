@@ -36,6 +36,8 @@ export interface QuoteInput {
   };
 }
 
+export const MAX_STAY_NIGHTS = 30;
+
 export function validateStayDates(checkIn: string, checkOut: string): { nights: number; stayDates: string[] } {
   if (!isValidIsoDate(checkIn) || !isValidIsoDate(checkOut)) {
     throw AppError.badRequest('INVALID_DATES', 'Check-in and check-out must be valid YYYY-MM-DD dates.');
@@ -48,8 +50,8 @@ export function validateStayDates(checkIn: string, checkOut: string): { nights: 
     throw AppError.badRequest('INVALID_DATE_RANGE', 'Check-out date must be after check-in date.');
   }
   const nights = diffNights(checkIn, checkOut);
-  if (nights > 7) {
-    throw AppError.badRequest('MAX_STAY_EXCEEDED', 'Maximum stay length per reservation is 7 nights.');
+  if (nights > MAX_STAY_NIGHTS) {
+    throw AppError.badRequest('MAX_STAY_EXCEEDED', `Maximum stay length per reservation is ${MAX_STAY_NIGHTS} nights.`);
   }
   return { nights, stayDates: enumerateStayDates(checkIn, checkOut) };
 }
@@ -69,20 +71,23 @@ export function validatePromoCode(
   var promo: any = db.prepare('SELECT * FROM promo_codes WHERE code = ?').get(code);
   console.log('Checking promo code:', code, nights, subtotalCents);
 
-  if (!promo || promo.is_active != 1) {
-    throw AppError.unprocessable('INVALID_PROMO_CODE', `Promo code "${code}" is invalid or inactive.`);
+  if (!promo) {
+    throw AppError.badRequest('PROMO_NOT_FOUND', `Promo code "${code}" does not exist.`);
+  }
+  if (promo.is_active != 1) {
+    throw AppError.badRequest('PROMO_INACTIVE', `Promo code "${code}" is inactive.`);
   }
 
   const today = todayUtcIso();
   if (today < promo.valid_from || today > promo.valid_until) {
-    throw AppError.unprocessable('PROMO_EXPIRED', `Promo code "${code}" has expired.`);
+    throw AppError.badRequest('PROMO_OUTSIDE_VALIDITY', `Promo code "${code}" is not valid today.`);
   }
   if (promo.used_count >= promo.max_uses) {
-    throw AppError.unprocessable('PROMO_EXHAUSTED', `Promo code "${code}" has reached its redemption limit.`);
+    throw AppError.badRequest('PROMO_MAX_USES_REACHED', `Promo code "${code}" has reached its redemption limit.`);
   }
   if (nights < promo.min_nights) {
-    throw AppError.unprocessable(
-      'PROMO_MIN_NIGHTS',
+    throw AppError.badRequest(
+      'PROMO_MIN_NIGHTS_NOT_MET',
       `Promo code "${code}" requires a minimum stay of ${promo.min_nights} nights.`
     );
   }
@@ -164,7 +169,7 @@ export function buildPriceQuote(db: AppDatabase, input: QuoteInput): {
   if (input.adults !== undefined) {
     const maxAdultsTotal = roomType.max_adults * input.rooms;
     if (input.adults > maxAdultsTotal) {
-      throw AppError.unprocessable(
+      throw AppError.badRequest(
         'OCCUPANCY_EXCEEDED',
         `${roomType.name} allows up to ${roomType.max_adults} adults per room (${maxAdultsTotal} total for ${input.rooms} room(s)).`
       );
@@ -173,7 +178,7 @@ export function buildPriceQuote(db: AppDatabase, input: QuoteInput): {
   if (input.children !== undefined) {
     const maxChildrenTotal = roomType.max_children * input.rooms;
     if (input.children > maxChildrenTotal) {
-      throw AppError.unprocessable(
+      throw AppError.badRequest(
         'CHILDREN_OCCUPANCY_EXCEEDED',
         `${roomType.name} allows up to ${roomType.max_children} children per room (${maxChildrenTotal} total for ${input.rooms} room(s)).`
       );
@@ -203,7 +208,7 @@ export function buildPriceQuote(db: AppDatabase, input: QuoteInput): {
       );
     }
     if (nights < inv.min_stay_nights) {
-      throw AppError.unprocessable(
+      throw AppError.badRequest(
         'MIN_STAY_NOT_MET',
         `A minimum stay of ${inv.min_stay_nights} nights is required for ${stayDate}.`,
         { stayDate, minStayNights: inv.min_stay_nights }
