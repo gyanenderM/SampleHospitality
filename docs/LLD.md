@@ -243,11 +243,13 @@ Error envelope: `{ "error": { "code": "STRING", "message": "Human readable", "de
 | `CONCURRENCY_INVENTORY_CONFLICT` | `409` | Conditional inventory update lost a race inside transaction. |
 | `ALREADY_CANCELLED` | `409` | Reservation is already in `CANCELLED` status. |
 | `REVIEW_EXISTS` | `409` | Duplicate review for same `reservationId`. |
-| `OCCUPANCY_EXCEEDED` / `CHILDREN_OCCUPANCY_EXCEEDED` | `422` | Guest count exceeds room capacity × rooms. |
-| `MIN_STAY_NOT_MET` | `422` | Stay shorter than date's `min_stay_nights`. |
-| `INVALID_PROMO_CODE` / `PROMO_EXPIRED` / `PROMO_EXHAUSTED` / `PROMO_MIN_NIGHTS` / `PROMO_MIN_SPEND` | `422` | Promo eligibility check failed. |
+| `OCCUPANCY_EXCEEDED` / `CHILDREN_OCCUPANCY_EXCEEDED` | `400` | Guest count exceeds room capacity × rooms. |
+| `MIN_STAY_NOT_MET` | `400` | Stay shorter than date's `min_stay_nights`. |
+| `PROMO_NOT_FOUND` / `PROMO_INACTIVE` / `PROMO_OUTSIDE_VALIDITY` / `PROMO_MAX_USES_REACHED` / `PROMO_MIN_NIGHTS_NOT_MET` | `400` | Promo eligibility check failed. |
+| `PROMO_MIN_SPEND` | `422` | Room subtotal below the promo's minimum. |
 | `PAYMENT_METHOD_NOT_ALLOWED` | `422` | `pay_at_property` attempted on non-refundable/prepayment plan. |
-| `RESERVATION_NOT_MODIFIABLE` / `RESERVATION_NOT_CANCELLABLE` | `422` | Lifecycle status forbids requested action. |
+| `RESERVATION_NOT_MODIFIABLE` | `409` | Lifecycle status forbids modification. |
+| `RESERVATION_NOT_CANCELLABLE` | `422` | Lifecycle status forbids cancellation. |
 | `INVALID_STATUS_TRANSITION` | `422` | Extranet status transition violates state machine. |
 | `INVALID_BLOCKED_COUNT` | `422` | `blockedRooms + reservedRooms > totalRooms`. |
 | `RATE_LIMITED` | `429` | Rate limiter threshold exceeded. |
